@@ -244,6 +244,24 @@
      it makes the code-switching visible at a glance when learning. */
   .stage[data-tint="on"] .ttsSeg[data-lang="fr"]{color:var(--frTint)}
 
+  /* Explicit English/French phrase-interleaved books only.
+     Keep French black on light grey, including when Tint is on.
+     English follows the text palette on dark backgrounds for legibility.
+     Let the active-reading grey highlight show through the nested phrase. */
+  .rbBlock .tts-phrase.lang-en{color:#000000}
+  .rbBlock .tts-phrase.lang-fr{
+    color:#000000;background:#f7f7f7;
+    border:1px solid #cccccc;border-radius:3px;
+    padding:.05em .15em;margin:0;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  /* Keep the border and highlight the entire padded French phrase. */
+  .stage[data-hl="highlight"] .rbBlock .ttsSeg.speaking .tts-phrase.lang-fr{
+    background:#d8d8d8!important}
+  .stage[data-light="0"] .rbBlock .tts-phrase.lang-en{color:var(--stext)!important}
+  .stage[data-hl="highlight"] .rbBlock .ttsSeg.speaking .tts-phrase{
+    color:#000000!important;background:transparent!important}
+
+
 
   /* ===== exercise mode =====
      A panel that takes over the bottom of the stage when playback reaches a

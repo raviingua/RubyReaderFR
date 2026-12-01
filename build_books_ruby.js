@@ -427,6 +427,19 @@ function inlineTokens(node, out, style){
       out.push({ speech: '', html: serializeChild(ch), style: style, atomic: true });
       continue;
     }
+    // Explicit phrase spans for bilingual English/French reading. Opt-in only:
+    // other inline spans and all existing books keep the old language logic.
+    if(n === 'span' && /(?:^|\s)tts-phrase(?:\s|$)/.test(classOf(ch))){
+      const lang = classLang(ch, null);
+      if(lang === 'en' || lang === 'fr'){
+        const raw = flowTextOf(ch);
+        // The outer square brackets are visual delimiters, not spoken text.
+        const spoken = lang === 'fr' ? raw.replace(/^\s*\[([\s\S]*)\]\s*$/, '$1') : raw;
+        out.push({ speech: spoken, html: '<span class="tts-phrase lang-'+lang+'" lang="'+lang+'" style="color: #000000;'+(lang === 'fr' ? ' background: #f7f7f7;' : '')+'">'+serializeInlineHtml(ch)+'</span>',
+                   style: style, atomic: true, explicitLang: lang });
+        continue;
+      }
+    }
     if(n === 'ruby'){
       // Atomic: never split a word away from its gloss.
       out.push({ speech: textOf(ch), html: serializeRuby(ch), style: style, atomic: true });
@@ -520,6 +533,29 @@ function wrapStyled(html, style){
 }
 // `force` is a class-declared language that overrides scoring entirely.
 function segmentTokens(tokens, seed, force){
+  // Explicit phrase spans form their own speech segments. Never reclassify or
+  // merge them, even when the containing paragraph has a language hint.
+  if(tokens.some(t => t.explicitLang)){
+    const out = [];
+    let pending = [];
+    let lastLang = seed;
+    function flush(){
+      if(!pending.length) return;
+      const parts = segmentTokens(pending, lastLang, force);
+      out.push(...parts);
+      if(parts.length) lastLang = parts[parts.length-1].lang;
+      pending = [];
+    }
+    for(const t of tokens){
+      if(!t.explicitLang){ pending.push(t); continue; }
+      flush();
+      // No heuristic pronunciation/POS stripping for explicitly tagged story text.
+      out.push({ lang: t.explicitLang, html: wrapStyled(t.html, t.style), text: speechText(t.speech) });
+      lastLang = t.explicitLang;
+    }
+    flush();
+    return out;
+  }
   const pieces = splitTokenPieces(tokens);
   for(const p of pieces){
     p.lang = (p.isSep || !p.speech.trim()) ? 'none'
